@@ -2,96 +2,58 @@
 
 Guardix runs AI security audits on Solidity smart-contract repositories and reports each finding with its severity, location, and evidence.
 
-This repository holds three parts that connect your terminal and your coding agent to [Guardix](https://guardix.io):
+This repository is where you connect an AI agent to [Guardix](https://guardix.io). Website: [guardix.io](https://guardix.io). Docs: [Connect an AI agent](https://guardix.io/docs/guides/connect-an-ai-agent/). The [smart contract scanner](https://guardix.io/smart-contract-scanner/) page compares Guardix with Slither, Mythril, and SolidityScan.
 
-| Part | What it does | Where it lives |
-|------|--------------|----------------|
-| The `guardix` CLI | Signs in to Guardix, connects a repository, starts and follows audits, and reads findings. | Binaries on the [Releases](https://github.com/guardixdev/guardix/releases) page |
-| The Claude Code and Cursor plugin | Installs the Guardix skills into your coding agent. | [`.claude-plugin/`](.claude-plugin/), [`.cursor-plugin/`](.cursor-plugin/), and [`cli/plugin/`](cli/plugin/) |
-| The skills | Tell the agent when to call the CLI and which commands exist. | [`skills/`](skills/) |
+## Connect an agent
 
-Website: [guardix.io](https://guardix.io). Docs: [CLI and agent skills](https://guardix.io/docs/guides/cli-and-agent-skills/). The [smart contract scanner](https://guardix.io/smart-contract-scanner/) page compares Guardix with Slither, Mythril, and SolidityScan.
-
-## Install the CLI
-
-On macOS and Linux, run the installer:
-
-```bash
-curl -fsSL https://github.com/guardixdev/guardix/releases/latest/download/install.sh | sh
-```
-
-The installer picks the binary for your OS and architecture and checks it against `checksums.txt`. It installs `guardix` to `/usr/local/bin`. If that directory is not writable, it installs to `~/.local/bin`.
-
-On Windows, download [`guardix_0.3.4_windows_amd64.zip`](https://github.com/guardixdev/guardix/releases/download/v0.3.4/guardix_0.3.4_windows_amd64.zip) or [`guardix_0.3.4_windows_arm64.zip`](https://github.com/guardixdev/guardix/releases/download/v0.3.4/guardix_0.3.4_windows_arm64.zip) from the [Releases](https://github.com/guardixdev/guardix/releases) page and put `guardix.exe` on your `PATH`.
-
-This README describes v0.3.4, the latest release.
-
-## Check the install
-
-`guardix version` prints the build you have. This is the real output of the v0.3.4 Linux build:
+Guardix has one remote MCP server:
 
 ```text
-$ guardix version
-guardix 0.3.4 (commit 7c04cbbd5, built 2026-10-22T08:36:31Z)
+https://guardix.io/mcp
 ```
 
-`guardix doctor` checks your config, your sign-in, and the connection to the Guardix API.
+Add this URL to your agent. You sign in to Guardix in the browser and approve the connection. There is no key to copy and nothing to install.
 
-## Sign in and start an audit
+Pick one of three ways. The first is enough for most agents.
 
-Run these commands inside a git checkout of the repository you want to audit:
+### 1. Any MCP client: add the URL
 
-1. Sign in and connect the repository:
+**Claude Code.** Run this in your shell:
 
-    ```bash
-    guardix init
-    ```
+```bash
+claude mcp add --transport http guardix https://guardix.io/mcp
+```
 
-    The CLI prints a URL and a pairing code. Approve the pairing in your browser at guardix.io. When you have no connected repositories, it asks you to connect the GitHub repository in this checkout. Press Enter to connect it. For CI, see `guardix auth login --help` for API key sign-in.
+Then run `/mcp` in Claude Code, select `guardix`, and sign in in the browser.
 
-2. See how many audits your team has left:
+**Claude (web and desktop).** Open **Customize > Connectors**. Click **+ Add**, then **Add custom connector**. Enter the name `Guardix` and the URL `https://guardix.io/mcp`, then follow the steps and sign in. On Team and Enterprise plans, an owner adds the connector in **Organization settings > Connectors** and each member clicks **Connect**.
 
-    ```bash
-    guardix quota
-    ```
+**Cursor.** Add the server to `~/.cursor/mcp.json`, or to `.cursor/mcp.json` in one project:
 
-3. Start an audit of the current branch and follow it until it finishes:
+```json
+{
+  "mcpServers": {
+    "guardix": {
+      "url": "https://guardix.io/mcp"
+    }
+  }
+}
+```
 
-    ```bash
-    guardix audit start --wait
-    ```
+Cursor signs in with OAuth. Approve the connection in the browser.
 
-4. Check the latest audit and how many findings are still open:
+**Other clients.** Any client that supports remote MCP servers over HTTP with OAuth can use the same URL.
 
-    ```bash
-    guardix status
-    ```
+**CI and scripts.** A job with no browser can send a Guardix API key as a bearer token:
 
-An audit takes 2 to 10 hours, depending on the size of the code. To follow a running audit or read one finding in full, see `guardix audit --help` and `guardix finding --help`. Add `--json` to any command to get structured output that a script or an agent can parse.
+```bash
+claude mcp add --transport http guardix https://guardix.io/mcp \
+  --header "Authorization: Bearer $GUARDIX_API_KEY"
+```
 
-## CLI commands in v0.3.4
+This command stores the key value in the Claude Code configuration of that machine. Use a key that you made for this job only, and revoke it in **Settings > API keys** when the job no longer needs it. An API key has the same access as your sign-in.
 
-| Command | What it does |
-|---------|--------------|
-| `guardix agent` | Installs and inspects Guardix integrations for coding agents. |
-| `guardix audit` | Starts, lists, follows, and cancels audits, and downloads the PDF report. |
-| `guardix auth` | Signs in, signs out, and shows the sign-in status. |
-| `guardix billing` | Pays for audits and manages invoices. |
-| `guardix completion` | Prints a shell completion script. |
-| `guardix config` | Shows, sets, and removes saved CLI settings. |
-| `guardix doctor` | Checks the setup, the sign-in, and the connection to the API. |
-| `guardix finding` | Lists findings, shows one finding, and records a review or a comment. |
-| `guardix init` | Signs in, and connects this checkout when you have no repositories yet. |
-| `guardix manifest` | Prints every command, flag, environment variable, and exit code as one JSON document. |
-| `guardix quota` | Show how many audits your team has left. |
-| `guardix release-audit` | Reviews external audit reports against release source and deployments. |
-| `guardix repo` | Lists, connects, and disconnects repositories. |
-| `guardix status` | Shows the latest audit and the open-finding count for the current repository. |
-| `guardix team` | Shows and selects the active team. |
-| `guardix upgrade` | Installs the latest published release. |
-| `guardix version` | Prints the version, the commit, and the build date. |
-
-## Install the plugin in Claude Code
+### 2. The Claude Code plugin: MCP server and skills in one install
 
 Run these two commands in Claude Code:
 
@@ -100,25 +62,77 @@ Run these two commands in Claude Code:
 /plugin install guardix-cli@guardix
 ```
 
-The plugin calls the `guardix` CLI, so install the CLI and sign in first.
+The plugin connects the same MCP server and adds three skills. Run `/mcp`, select the Guardix server, and sign in. The plugin does not need the CLI.
 
-`guardix agent setup --client claude` adds the guardixdev/guardix plugin marketplace and installs the guardix-cli plugin. It runs the `claude` CLI.
+- `guardix` reads audit results and reviews findings.
+- `running-audits` connects a repository, starts an audit and follows it.
+- `cross-audit-triage` compares findings from several auditors, such as Guardix, an audit firm's report, and Slither output. It checks each finding against the code on disk.
 
-## Use the plugin in Cursor
+The skills use the MCP tools first. They use the CLI only when the tools are not available.
 
-Cursor has no one-step plugin install. The Cursor plugin manifest is [`.cursor-plugin/plugin.json`](.cursor-plugin/plugin.json). It uses the same skills, which are in [`skills/`](skills/).
+### 3. Optional: the `guardix` CLI for a local machine
 
-`guardix agent setup --client cursor` writes the bundled skills into `~/.cursor/skills`. Add `--scope project` to write them into `./.cursor/skills` instead.
+The CLI is for terminals and CI. An agent with the MCP server does not need it. Release Audits are available in the CLI and in the app, not in the MCP server.
 
-`npx skills add guardixdev/guardix` installs the three skills `guardix`, `running-audits`, and `cross-audit-triage` into your coding agent.
+On macOS and Linux, run the installer:
 
-## What the skills do
+```bash
+curl -fsSL https://github.com/guardixdev/guardix/releases/latest/download/install.sh | sh
+```
 
-The plugin installs three skills. The `guardix` skill needs CLI 0.3.4.
+The installer picks the binary for your OS and architecture and checks it against `checksums.txt`. On Windows, download the zip for your architecture from the [Releases](https://github.com/guardixdev/guardix/releases) page and put `guardix.exe` on your `PATH`.
 
-- `guardix` reads the audit findings for the repository you have open.
-- `running-audits` starts an audit and follows it until it finishes.
-- `cross-audit-triage` compares findings from several auditors, such as Guardix, an audit firm's report, and Slither output. It runs on your machine over the JSON output of the CLI and checks each finding against the code on disk.
+```bash
+guardix init                  # sign in and connect the repository of this checkout
+guardix audit start --wait    # start an audit of the current branch and follow it
+guardix status                # the latest audit and the open-finding count
+guardix agent setup           # install the plugin or the skills into detected agents
+```
+
+`guardix --help` lists every command. `guardix manifest` prints every command and flag as one JSON document. The [CLI guide](https://guardix.io/docs/guides/cli-and-agent-skills/) has the details.
+
+## What an agent can do
+
+With the MCP server, an agent can:
+
+- Show who is signed in, the teams, the price of an audit and how many free audits remain.
+- List connected repositories and their branches. Connect a public repository by URL or a private one through the Guardix GitHub App. Disconnect a repository.
+- Show what an audit of a ref can cover: the commit, the contract files and the documentation folders.
+- Start an audit with a ref, a contract scope and documentation (URLs or text). Cancel an audit. Retry a failed audit.
+- Read the status and progress of an audit. Answer a question that a running audit asks about the project.
+- Read findings: counts by severity, a filtered list, and one finding with its narrative, source, proof and comments.
+- Read the analysis of a completed audit: system map, invariants, assumptions, decisions and open questions.
+- Review a finding: set its status or severity, and add or delete a comment. Set the verdict of an audit.
+- Get a link to the PDF report. Create or revoke a public share link.
+
+An agent cannot change account, team or billing settings, manage API keys, or run a Release Audit through the MCP server.
+
+A full audit runs for hours. The agent starts the audit and gets an audit ID. It reads the status later, also from a new session.
+
+## Payment
+
+The agent never sees card data and cannot pay.
+
+- If you have free audits, the audit starts with no payment.
+- If payment is necessary, the agent gets a link to a Guardix page. You open the link, sign in and pay there. The audit starts after the payment.
+
+## Sign-in and what you approve
+
+The first connection opens a Guardix page in your browser. You sign in with GitHub or Google and see what the agent asks for:
+
+- Read your repositories, audits, findings and analysis.
+- Connect repositories, start audits, and review or comment on findings.
+- Use your free audits and open checkout links.
+
+The agent gets access only after you approve. It acts as you, with your access to teams and repositories.
+
+## Disconnect
+
+- **Claude Code.** Run `claude mcp logout guardix`, then `claude mcp remove guardix`. For the plugin, use **Clear authentication** in the `/mcp` menu, or uninstall the plugin with `claude plugin uninstall guardix-cli@guardix`.
+- **Claude.** Open **Customize > Connectors** and remove the Guardix connector.
+- **Cursor.** Remove the `guardix` entry from `mcp.json`.
+
+Removing the server from a client does not always end the access at Guardix. A sign-in that is not used expires after 30 days, and each connection ends 90 days after you approved it. Guardix does not yet have a page that lists connected agents. If you think an agent has access that it must not have, contact support.
 
 ## Results on EVMBench
 

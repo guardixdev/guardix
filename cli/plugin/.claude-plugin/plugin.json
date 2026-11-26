@@ -1,7 +1,7 @@
 {
   "name": "guardix-cli",
-  "version": "0.3.4",
-  "description": "Teaches a coding agent to work with Guardix smart-contract audits via the guardix CLI \u2014 read audit results, run and monitor audits, and triage findings across multiple audit providers.",
+  "version": "0.3.5",
+  "description": "Connects a coding agent to Guardix smart-contract audits: the Guardix MCP server plus skills to read audit results, run and follow audits, and triage findings across audit providers.",
   "author": {
     "name": "Guardix"
   },
@@ -10,6 +10,7 @@
   "license": "MIT",
   "keywords": [
     "guardix",
+    "mcp",
     "cli",
     "security",
     "audit",

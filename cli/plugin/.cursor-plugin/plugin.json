@@ -1,7 +1,7 @@
 {
   "name": "guardix",
-  "description": "Guardix smart-contract security audits from your agent: read findings, run audits, and reconcile reports via the guardix CLI.",
-  "version": "0.3.4",
+  "description": "Guardix smart-contract security audits from your agent: read findings, run audits, and reconcile reports with the Guardix MCP tools or the guardix CLI.",
+  "version": "0.3.5",
   "author": {
     "name": "Guardix"
   }
